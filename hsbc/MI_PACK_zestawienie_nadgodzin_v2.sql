@@ -63,8 +63,26 @@ FROM  (
                   zn.data data_dt,
                   ROW_NUMBER() OVER (PARTITION BY zn.id ORDER BY zn.data) rn_data
             FROM NT_KP_KDR_KALENDARZE_PRAC k, t_prac p,  KP_RCP_ZLEC_NADG_PRAC zn
-            left join KP_RCP_LABS_RCZP odb on odb.rczp_id = zn.id
-            left join KP_RCP_OVERTIME_PAYMENT za on za.RCZP_ID = zn.id
+            left join (
+                SELECT rczp_id,
+                       SUM(seconds_count) AS seconds_count,
+                       MAX(all_day)       AS all_day
+                FROM KP_RCP_LABS_RCZP
+                GROUP BY rczp_id
+            ) odb on odb.rczp_id = zn.id
+            left join (
+                SELECT rczp_id,
+                       SUM(seconds_count)          AS seconds_count,
+                       SUM(CLASSIFIED_SECONDS_30)  AS CLASSIFIED_SECONDS_30,
+                       SUM(CLASSIFIED_SECONDS_11)  AS CLASSIFIED_SECONDS_11,
+                       SUM(CLASSIFIED_SECONDS_32)  AS CLASSIFIED_SECONDS_32,
+                       SUM(CLASSIFIED_SECONDS_12)  AS CLASSIFIED_SECONDS_12,
+                       SUM(CLASSIFIED_SECONDS_33)  AS CLASSIFIED_SECONDS_33,
+                       SUM(CLASSIFIED_SECONDS_20)  AS CLASSIFIED_SECONDS_20,
+                       SUM(CLASSIFIED_SECONDS_03)  AS CLASSIFIED_SECONDS_03
+                FROM KP_RCP_OVERTIME_PAYMENT
+                GROUP BY rczp_id
+            ) za on za.RCZP_ID = zn.id
             where p.prac_id = zn.PRAC_ID
             and k.prac_id = zn.prac_id
             and k.id = zn.kali_id
